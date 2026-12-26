@@ -3,7 +3,7 @@ import { buildApiError } from "../lib/apiError.js";
 // Bump together with API_VERSION in the server when the routes change.
 export const REQUIRED_API_VERSION = 4;
 
-const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const API_BASE = import.meta.env.VITE_API_URL || (import.meta.env.PROD ? "/api" : "http://localhost:5000/api");
 
 // Called when a request made with a saved login comes back 401, so the app can sign out.
 let unauthorizedHandler = null;

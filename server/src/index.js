@@ -45,18 +45,33 @@ const API_VERSION = 4;
 app.get("/api/health", (req, res) => res.json({ ok: true, api: API_VERSION }));
 
 const port = process.env.PORT || 5000;
+let databaseConnection;
 
-mongoose
-  .connect(process.env.MONGODB_URI)
-  .then(() => {
-    console.log("Connected to MongoDB");
-    app.listen(port, () => console.log(`Server listening on port ${port}`));
-    // Load the search model in the background; until it is ready, search answers with keyword matches.
-    warmUpEmbeddings()
-      .then((ms) => console.log(`Embedding model ready in ${ms} ms`))
-      .catch((err) => console.warn("Embedding model failed to load, search is keyword-only:", err?.message || err));
-  })
-  .catch((err) => {
-    console.error("Failed to connect to MongoDB:", err.message);
-    process.exit(1);
-  });
+export function connectToDatabase() {
+  if (mongoose.connection.readyState === 1) return Promise.resolve();
+  if (!databaseConnection) {
+    databaseConnection = mongoose.connect(process.env.MONGODB_URI).catch((err) => {
+      databaseConnection = null;
+      throw err;
+    });
+  }
+  return databaseConnection;
+}
+
+export { app };
+
+// Vercel invokes the exported app per request; local/Render still run the persistent listener.
+if (!process.env.VERCEL) {
+  connectToDatabase()
+    .then(() => {
+      console.log("Connected to MongoDB");
+      app.listen(port, () => console.log(`Server listening on port ${port}`));
+      warmUpEmbeddings()
+        .then((ms) => console.log(`Embedding model ready in ${ms} ms`))
+        .catch((err) => console.warn("Embedding model failed to load, search is keyword-only:", err?.message || err));
+    })
+    .catch((err) => {
+      console.error("Failed to connect to MongoDB:", err.message);
+      process.exit(1);
+    });
+}

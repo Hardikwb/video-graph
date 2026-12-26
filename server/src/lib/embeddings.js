@@ -2,7 +2,9 @@ import { fileURLToPath } from "node:url";
 
 const MODEL = "Xenova/all-MiniLM-L6-v2";
 // Kept outside node_modules so `npm ci` does not throw the downloaded model away.
-const MODEL_CACHE_DIR = fileURLToPath(new URL("../../.cache/models/", import.meta.url));
+const MODEL_CACHE_DIR = process.env.VERCEL
+  ? "/tmp/video-graph-transformers-cache"
+  : fileURLToPath(new URL("../../.cache/models/", import.meta.url));
 
 async function loadDefaultModel() {
   const { pipeline, env } = await import("@xenova/transformers");
